@@ -1,3 +1,4 @@
+use jiff::Timestamp;
 use prometheus_http_query::Client;
 use std::collections::HashMap;
 use thiserror::Error;
@@ -123,7 +124,7 @@ fn assemble_battery_info(
         cell_voltage_alarms: None,
         cell_temperature_alarms: None,
         charge_discharge_status: None,
-        timestamp: chrono::Utc::now(),
+        timestamp: Timestamp::now(),
     })
 }
 

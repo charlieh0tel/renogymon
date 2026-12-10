@@ -15,6 +15,7 @@ use arrow::array::Array;
 use arrow::array::Float64Array;
 use arrow::array::StringArray;
 use common::MockVm;
+use common::day_noon;
 use common::day_noon_ms;
 use common::days_ago;
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
@@ -48,7 +49,7 @@ async fn battery_through_collector_to_parquet() {
 
     // Stamp into yesterday so the archiver (which exports through today-1) picks it up.
     let yesterday = days_ago(1);
-    info.timestamp = yesterday.and_hms_opt(12, 0, 0).unwrap().and_utc();
+    info.timestamp = day_noon(yesterday);
 
     // Real collector encoding -> mock VM /write.
     reqwest::Client::new()
@@ -75,7 +76,7 @@ async fn battery_through_collector_to_parquet() {
     };
     run_export(&cfg).await.expect("export");
 
-    let path = staging.join(format!("renogy_{}.parquet", yesterday.format("%Y-%m-%d")));
+    let path = staging.join(format!("renogy_{}.parquet", yesterday.strftime("%Y-%m-%d")));
     assert!(path.exists(), "expected {}", path.display());
 
     let reader = ParquetRecordBatchReaderBuilder::try_new(File::open(&path).unwrap())

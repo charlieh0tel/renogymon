@@ -390,7 +390,7 @@ pub fn batch_to_influx(samples: &[Sample]) -> String {
 
     for sample in samples {
         let info = &sample.info;
-        let ts = info.timestamp.timestamp_nanos_opt().unwrap_or(0);
+        let ts = i64::try_from(info.timestamp.as_nanosecond()).unwrap_or(0);
         let serial = &info.serial;
 
         for (i, &voltage) in info.cell_voltages.iter().enumerate() {

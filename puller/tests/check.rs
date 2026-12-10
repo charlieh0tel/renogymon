@@ -6,6 +6,9 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
 
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
+
 fn run_check(dest: &Path, sendmail: &Path, state: &Path) -> bool {
     Command::new(env!("CARGO_BIN_EXE_renogymon-archiver-puller"))
         .args(["--dest", dest.to_str().unwrap(), "check"])
@@ -44,7 +47,7 @@ fn check_mails_on_change_only() {
     );
 
     // Fresh archive: one recovery message.
-    let today = chrono::Utc::now().date_naive();
+    let today = TimeZone::UTC.to_datetime(Timestamp::now()).date();
     fs::write(dest.join(format!("renogy_{today}.parquet")), b"x").unwrap();
     assert!(run_check(&dest, &sendmail, &state));
     let text = fs::read_to_string(&mail).unwrap();

@@ -8,8 +8,7 @@ use crate::alarm::Status3;
 use crate::registers::Register;
 use crate::registers::Value;
 use crate::transport::Transport;
-use chrono::DateTime;
-use chrono::Utc;
+use jiff::Timestamp;
 use uom::si::electric_current::ampere;
 use uom::si::electric_potential::volt;
 use uom::si::thermodynamic_temperature::degree_celsius;
@@ -25,7 +24,7 @@ const STATUS2_NON_ALARM_FLAGS: Status2 = Status2::EFFECTIVE_CHARGE_CURRENT
 
 #[derive(Clone, Debug)]
 pub struct BatteryInfo {
-    pub timestamp: DateTime<Utc>,
+    pub timestamp: Timestamp,
     pub serial: String,
     pub model: String,
     pub software_version: String,
@@ -211,7 +210,7 @@ pub async fn query_battery<T: Transport>(transport: &mut T, addr: u8) -> Option<
     let charge_discharge_status = read_charge_discharge_status(transport, addr).await;
 
     Some(BatteryInfo {
-        timestamp: Utc::now(),
+        timestamp: Timestamp::now(),
         serial,
         model,
         software_version,

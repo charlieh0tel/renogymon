@@ -2,9 +2,9 @@ use crate::alarm::Status1;
 use crate::alarm::Status2;
 use crate::tui::app::App;
 use crate::tui::app::Tab;
-use chrono::DateTime;
-use chrono::Local;
-use chrono::TimeZone;
+use jiff::Timestamp;
+use jiff::civil::DateTime;
+use jiff::tz::TimeZone;
 use ratatui::Frame;
 use ratatui::layout::Constraint;
 use ratatui::layout::Direction;
@@ -645,18 +645,22 @@ fn format_time_axis_labels(start: u64, end: u64) -> Vec<Span<'static>> {
     ]
 }
 
+/// Local wall-clock time for an epoch-seconds timestamp.
+fn local_datetime(ts: u64) -> DateTime {
+    let ts = Timestamp::from_second(ts as i64).unwrap();
+    TimeZone::system().to_datetime(ts)
+}
+
 fn spans_midnight(start: u64, end: u64) -> bool {
-    let start_dt: DateTime<Local> = Local.timestamp_opt(start as i64, 0).unwrap();
-    let end_dt: DateTime<Local> = Local.timestamp_opt(end as i64, 0).unwrap();
-    start_dt.date_naive() != end_dt.date_naive()
+    local_datetime(start).date() != local_datetime(end).date()
 }
 
 fn format_timestamp(ts: u64, include_date: bool) -> String {
-    let dt: DateTime<Local> = Local.timestamp_opt(ts as i64, 0).unwrap();
+    let dt = local_datetime(ts);
     if include_date {
-        dt.format("%b %d %H:%M").to_string()
+        dt.strftime("%b %d %H:%M").to_string()
     } else {
-        dt.format("%H:%M").to_string()
+        dt.strftime("%H:%M").to_string()
     }
 }
 

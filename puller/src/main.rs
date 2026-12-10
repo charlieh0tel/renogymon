@@ -2,12 +2,13 @@ use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command as ProcCommand;
 
-use chrono::Duration;
-use chrono::NaiveDate;
-use chrono::Utc;
 use clap::Parser;
 use clap::Subcommand;
 use fs2::FileExt;
+use jiff::Timestamp;
+use jiff::ToSpan;
+use jiff::civil::Date;
+use jiff::tz::TimeZone;
 use tracing_subscriber::EnvFilter;
 
 mod check;
@@ -100,7 +101,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let newest_archived = archive_days(&args.dest)?.and_then(|d| d.last().copied());
             let healthy = check::run(&check::CheckConfig {
                 newest_archived,
-                today: Utc::now().date_naive(),
+                today: TimeZone::UTC.to_datetime(Timestamp::now()).date(),
                 max_archive_age_days,
                 vm_url: vm_url.as_deref(),
                 max_live_age_minutes,
@@ -160,20 +161,20 @@ fn pull(args: &Args) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn parse_day(name: &str) -> Option<NaiveDate> {
+fn parse_day(name: &str) -> Option<Date> {
     let stem = name.strip_prefix("renogy_")?.strip_suffix(".parquet")?;
-    NaiveDate::parse_from_str(stem, "%Y-%m-%d").ok()
+    Date::strptime("%Y-%m-%d", stem).ok()
 }
 
 /// Sorted, deduplicated days present in the archive dir, or `None` if the
 /// dir does not exist.
-fn archive_days(dest: &Path) -> std::io::Result<Option<Vec<NaiveDate>>> {
+fn archive_days(dest: &Path) -> std::io::Result<Option<Vec<Date>>> {
     let entries = match std::fs::read_dir(dest) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e),
     };
-    let mut days: Vec<NaiveDate> = entries
+    let mut days: Vec<Date> = entries
         .flatten()
         .filter_map(|entry| parse_day(&entry.file_name().to_string_lossy()))
         .collect();
@@ -195,7 +196,7 @@ fn status(dest: &Path) -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let gaps = missing_ranges(&days);
-    let missing: i64 = gaps.iter().map(|&(a, b)| (b - a).num_days() + 1).sum();
+    let missing: i64 = gaps.iter().map(|&(a, b)| span_days(a, b)).sum();
 
     println!("files: {}", days.len());
     println!("range: {first} .. {last}");
@@ -210,7 +211,7 @@ fn status(dest: &Path) -> Result<(), Box<dyn std::error::Error>> {
             if a == b {
                 println!("  {a}");
             } else {
-                println!("  {a} .. {b} ({} days)", (b - a).num_days() + 1);
+                println!("  {a} .. {b} ({} days)", span_days(a, b));
             }
         }
     }
@@ -219,9 +220,14 @@ fn status(dest: &Path) -> Result<(), Box<dyn std::error::Error>> {
 
 /// Inclusive ranges of calendar days absent between consecutive entries of
 /// `days`, which must be sorted and deduplicated.
-fn missing_ranges(days: &[NaiveDate]) -> Vec<(NaiveDate, NaiveDate)> {
+fn missing_ranges(days: &[Date]) -> Vec<(Date, Date)> {
     days.windows(2)
-        .filter(|w| w[1] - w[0] > Duration::days(1))
-        .map(|w| (w[0] + Duration::days(1), w[1] - Duration::days(1)))
+        .filter(|w| w[1] > w[0] + 1.day())
+        .map(|w| (w[0] + 1.day(), w[1] - 1.day()))
         .collect()
+}
+
+/// Number of days in the inclusive range `[a, b]`.
+fn span_days(a: Date, b: Date) -> i64 {
+    i64::from((b - a).get_days()) + 1
 }

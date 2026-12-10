@@ -20,7 +20,7 @@ tracing-subscriber.workspace = true
 gpsd_proto = "1.0.0"
 
 [dev-dependencies]
-chrono.workspace = true
+jiff.workspace = true
 
 [package.metadata.deb]
 name = "renogymon-aprs"

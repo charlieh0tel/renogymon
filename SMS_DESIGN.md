@@ -12,7 +12,7 @@ Note: WIP
 
 | File | Action |
 |---|---|
-| `aprs/Cargo.toml` | Add `chrono` (with `serde`), `serde` (with `derive`), `serde_json` |
+| `aprs/Cargo.toml` | Add `jiff` (with `serde`), `serde` (with `derive`), `serde_json` |
 | `aprs/src/sink.rs` | Add `Packet::Message(String)` variant |
 | `aprs/src/sms.rs` | New: SMSGTE formatting + `AlarmNotifier` |
 | `aprs/src/lib.rs` | Add `pub mod sms;` |
@@ -84,7 +84,7 @@ fn describe_alarms(alarms: SystemAlarms) -> String {
 
 ### `AlarmNotifier`
 
-Tracks per-bit state using fixed-size arrays indexed by `ALARM_BITS` position (same 6-element order). Uses `DateTime<Utc>` (not `Instant`) so state is directly serializable for crash recovery. Returns APRS info field strings; caller wraps them in `Packet::Message`.
+Tracks per-bit state using fixed-size arrays indexed by `ALARM_BITS` position (same 6-element order). Uses `Timestamp` (not `Instant`) so state is directly serializable for crash recovery. Returns APRS info field strings; caller wraps them in `Packet::Message`.
 
 ```rust
 /// Persisted subset of AlarmNotifier state. Serialized to/from the state file.
@@ -96,8 +96,8 @@ struct AlarmState {
 
 #[derive(serde::Serialize, serde::Deserialize)]
 struct AlarmEntry {
-    onset_at: DateTime<Utc>,
-    last_notified: DateTime<Utc>,
+    onset_at: Timestamp,
+    last_notified: Timestamp,
 }
 
 pub struct AlarmNotifier {
@@ -105,9 +105,9 @@ pub struct AlarmNotifier {
     repeat_interval: Duration,
     state_path: Option<PathBuf>,
     /// When each alarm bit first fired (None = currently inactive).
-    onset_at: [Option<DateTime<Utc>>; 6],
+    onset_at: [Option<Timestamp>; 6],
     /// When we last sent an SMS for each alarm bit.
-    last_notified: [Option<DateTime<Utc>>; 6],
+    last_notified: [Option<Timestamp>; 6],
 }
 ```
 

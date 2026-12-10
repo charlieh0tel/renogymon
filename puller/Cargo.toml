@@ -14,7 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 clap = { workspace = true, features = ["env"] }
-chrono.workspace = true
+jiff.workspace = true
 fs2.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true

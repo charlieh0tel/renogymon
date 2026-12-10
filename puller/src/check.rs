@@ -9,7 +9,7 @@ use std::process::Command;
 use std::process::Stdio;
 use std::time::Duration;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 const SECONDS_PER_MINUTE: f64 = 60.0;
 const HTTP_TIMEOUT: Duration = Duration::from_secs(30);
@@ -51,8 +51,8 @@ struct Problem {
 /// Inputs to one check run.
 pub(crate) struct CheckConfig<'a> {
     /// Newest archived day, or `None` if the archive has no files yet.
-    pub(crate) newest_archived: Option<NaiveDate>,
-    pub(crate) today: NaiveDate,
+    pub(crate) newest_archived: Option<Date>,
+    pub(crate) today: Date,
     pub(crate) max_archive_age_days: i64,
     /// VictoriaMetrics base URL on the Pi; the live check is skipped if unset.
     pub(crate) vm_url: Option<&'a str>,
@@ -89,12 +89,12 @@ pub(crate) fn run(cfg: &CheckConfig) -> Result<bool, Box<dyn std::error::Error>>
     Ok(problems.is_empty())
 }
 
-fn archive_problem(newest: Option<NaiveDate>, today: NaiveDate, max_days: i64) -> Option<Problem> {
+fn archive_problem(newest: Option<Date>, today: Date, max_days: i64) -> Option<Problem> {
     let Some(newest) = newest else {
         tracing::info!("archive: no files yet; skipping");
         return None;
     };
-    let age = (today - newest).num_days();
+    let age = i64::from((today - newest).get_days());
     (age > max_days).then(|| Problem {
         kind: Kind::Archive,
         detail: format!("newest archived day is {newest} ({age} days old; limit {max_days})"),
@@ -217,8 +217,8 @@ fn write_state(path: &Path, kinds: &BTreeSet<Kind>) -> std::io::Result<()> {
 mod tests {
     use super::*;
 
-    fn day(s: &str) -> NaiveDate {
-        NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+    fn day(s: &str) -> Date {
+        s.parse().unwrap()
     }
 
     #[test]

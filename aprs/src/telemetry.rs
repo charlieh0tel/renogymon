@@ -65,14 +65,14 @@ pub fn definition_packets(callsign: &str) -> [String; 4] {
 mod tests {
     use super::definition_packets;
     use super::format_telemetry_packet_seq;
-    use chrono::Utc;
+    use jiff::Timestamp;
     use renogy::alarm::Status1;
     use renogy::alarm::Status2;
     use renogy::system_summary::SystemSummary;
 
     fn summary() -> SystemSummary {
         SystemSummary {
-            timestamp: Utc::now(),
+            timestamp: Timestamp::now(),
             battery_count: 1,
             total_current: -5.0,
             total_remaining_ah: 50.0,

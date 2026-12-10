@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 
-use chrono::NaiveDate;
 use clap::Parser;
 use clap::Subcommand;
+use jiff::civil::Date;
 use renogymon_archiver::archiver::ExportConfig;
 use renogymon_archiver::archiver::run_export;
 use renogymon_archiver::archiver::run_status;
@@ -37,7 +37,7 @@ enum Command {
     Export {
         /// First-run backfill lower bound (YYYY-MM-DD); ignored once state exists
         #[arg(long)]
-        start_date: Option<NaiveDate>,
+        start_date: Option<Date>,
 
         /// Export at most N days this run (bounds staging for large backfills)
         #[arg(long)]
