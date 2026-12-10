@@ -2754,7 +2754,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "renogy"
-version = "1.5.2"
+version = "1.5.3"
 dependencies = [
  "async-trait",
  "axum",
@@ -2785,7 +2785,7 @@ dependencies = [
 
 [[package]]
 name = "renogymon-aprs"
-version = "1.5.2"
+version = "1.5.3"
 dependencies = [
  "agw",
  "async-trait",
@@ -2801,7 +2801,7 @@ dependencies = [
 
 [[package]]
 name = "renogymon-archiver"
-version = "1.5.2"
+version = "1.5.3"
 dependencies = [
  "arrow",
  "axum",
@@ -2821,7 +2821,7 @@ dependencies = [
 
 [[package]]
 name = "renogymon-archiver-puller"
-version = "1.5.2"
+version = "1.5.3"
 dependencies = [
  "clap",
  "fs2",
@@ -2835,7 +2835,7 @@ dependencies = [
 
 [[package]]
 name = "renogymon-collector"
-version = "1.5.2"
+version = "1.5.3"
 dependencies = [
  "clap",
  "crossterm",
