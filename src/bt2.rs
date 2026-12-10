@@ -142,7 +142,7 @@ impl Bt2Transport {
             else {
                 return;
             };
-            let Ok(mut char) = proxy.await else {
+            let Ok(char) = proxy.await else {
                 return;
             };
 
@@ -177,7 +177,7 @@ impl Bt2Transport {
 
         while self.notify_rx.try_recv().is_ok() {}
 
-        let mut write_char = GattCharacteristic1Proxy::builder(&self.connection)
+        let write_char = GattCharacteristic1Proxy::builder(&self.connection)
             .destination("org.bluez")
             .and_then(|b| b.path(self.write_char_path.as_str()))?
             .build()
