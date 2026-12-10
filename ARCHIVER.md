@@ -25,7 +25,7 @@ not wired into Grafana.
 - Resilient to intermittent Tailscale connectivity — local staging accumulates until
   the next successful pull
 - Decoupled: the Pi only **exports**; pulling and deleting are the archive host's job
-- Fits existing project conventions: tokio async, clap derive, tracing, chrono, serde, reqwest+rustls
+- Fits existing project conventions: tokio async, clap derive, tracing, jiff, serde, reqwest+rustls
 
 ## Architecture
 
@@ -214,7 +214,7 @@ pull ships them all and clears them.
 arrow = { version = "58", default-features = false }
 parquet = { version = "58", default-features = false, features = ["arrow", "snap"] }
 serde_json = "1"
-# chrono gains the "serde" feature (NaiveDate in the state file)
+# jiff gains the "serde" feature (civil::Date in the state file)
 ```
 
 Note: pin `arrow` and `parquet` to the same major version.

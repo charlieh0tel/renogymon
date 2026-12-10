@@ -3,8 +3,9 @@
 
 use axum::Router;
 use axum::routing::get;
-use chrono::Duration;
-use chrono::Utc;
+use jiff::Timestamp;
+use jiff::ToSpan;
+use jiff::tz::TimeZone;
 use renogymon_archiver::archiver::ExportConfig;
 use renogymon_archiver::archiver::run_export;
 use renogymon_archiver::archiver::state::State;
@@ -31,7 +32,7 @@ async fn empty_vm_does_not_advance_state() {
     let state_file = tmp.path().join("state.json");
 
     // We have exported before, through two days ago.
-    let already = (Utc::now() - Duration::days(2)).date_naive();
+    let already = TimeZone::UTC.to_datetime(Timestamp::now()).date() - 2.days();
     State {
         last_exported_day: Some(already),
     }

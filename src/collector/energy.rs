@@ -1,6 +1,5 @@
 use crate::query::BatteryInfo;
-use chrono::DateTime;
-use chrono::Utc;
+use jiff::Timestamp;
 use std::collections::HashMap;
 use std::time::Duration;
 
@@ -26,7 +25,7 @@ pub struct Sample {
 /// power (W) for each battery, keyed by serial.
 pub struct EnergyTracker {
     max_gap: Duration,
-    previous: HashMap<String, (DateTime<Utc>, f64)>,
+    previous: HashMap<String, (Timestamp, f64)>,
 }
 
 impl EnergyTracker {
@@ -45,7 +44,7 @@ impl EnergyTracker {
             .previous
             .insert(info.serial.clone(), (info.timestamp, power))
             .and_then(|(t0, p0)| {
-                let dt = (info.timestamp - t0).to_std().ok()?;
+                let dt = Duration::try_from(info.timestamp.duration_since(t0)).ok()?;
                 (dt <= self.max_gap).then(|| trapezoid(p0, power, dt))
             });
         Sample { info, energy }
@@ -81,7 +80,7 @@ mod tests {
 
     fn info(seconds: i64, volts: f32, amps: f32) -> BatteryInfo {
         BatteryInfo {
-            timestamp: DateTime::from_timestamp(seconds, 0).unwrap(),
+            timestamp: Timestamp::from_second(seconds).unwrap(),
             serial: "SN1".to_string(),
             model: String::new(),
             software_version: String::new(),

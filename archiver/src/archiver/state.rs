@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use serde::Deserialize;
 use serde::Serialize;
 
@@ -11,7 +11,7 @@ use crate::archiver::ArchiverError;
 /// deleted by the archive host.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct State {
-    pub last_exported_day: Option<NaiveDate>,
+    pub last_exported_day: Option<Date>,
 }
 
 impl State {
@@ -41,7 +41,7 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::State;
-    use chrono::NaiveDate;
+    use jiff::civil::date;
 
     #[test]
     fn missing_file_is_default() {
@@ -55,12 +55,23 @@ mod tests {
     fn save_then_load_roundtrips() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("state.json");
-        let day = NaiveDate::from_ymd_opt(2026, 5, 31).unwrap();
+        let day = date(2026, 5, 31);
         State {
             last_exported_day: Some(day),
         }
         .save(&path)
         .unwrap();
         assert_eq!(State::load(&path).unwrap().last_exported_day, Some(day));
+    }
+
+    #[test]
+    fn loads_iso_date_state() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("state.json");
+        std::fs::write(&path, r#"{"last_exported_day": "2026-05-31"}"#).unwrap();
+        assert_eq!(
+            State::load(&path).unwrap().last_exported_day,
+            Some(date(2026, 5, 31))
+        );
     }
 }

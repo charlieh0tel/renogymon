@@ -1,6 +1,5 @@
 use bitflags::bitflags;
-use chrono::DateTime;
-use chrono::Utc;
+use jiff::Timestamp;
 
 use crate::alarm::Status1;
 use crate::alarm::Status2;
@@ -8,7 +7,7 @@ use crate::query::BatteryInfo;
 
 #[derive(Debug, Clone)]
 pub struct SystemSummary {
-    pub timestamp: DateTime<Utc>,
+    pub timestamp: Timestamp,
     pub battery_count: usize,
     pub total_current: f32,
     pub total_remaining_ah: f32,
@@ -68,7 +67,7 @@ impl SystemSummary {
         };
 
         Self {
-            timestamp: Utc::now(),
+            timestamp: Timestamp::now(),
             battery_count,
             total_current,
             total_remaining_ah,

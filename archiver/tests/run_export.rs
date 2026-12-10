@@ -5,22 +5,18 @@ mod common;
 
 use std::path::Path;
 
-use chrono::NaiveDate;
 use common::MockVm;
 use common::day_noon_ms;
 use common::days_ago;
+use jiff::civil::Date;
+use jiff::civil::date;
 use renogymon_archiver::archiver::ExportConfig;
 use renogymon_archiver::archiver::parse_day_from_file;
 use renogymon_archiver::archiver::run_export;
 use renogymon_archiver::archiver::state::State;
 use renogymon_archiver::archiver::vm_export::earliest_day;
 
-fn config(
-    vm: &MockVm,
-    dir: &Path,
-    start: Option<NaiveDate>,
-    max_days: Option<usize>,
-) -> ExportConfig {
+fn config(vm: &MockVm, dir: &Path, start: Option<Date>, max_days: Option<usize>) -> ExportConfig {
     ExportConfig {
         vm_addr: vm.base.clone(),
         staging_dir: dir.join("staging"),
@@ -30,8 +26,8 @@ fn config(
     }
 }
 
-fn staged_days(dir: &Path) -> Vec<NaiveDate> {
-    let mut days: Vec<NaiveDate> = std::fs::read_dir(dir.join("staging"))
+fn staged_days(dir: &Path) -> Vec<Date> {
+    let mut days: Vec<Date> = std::fs::read_dir(dir.join("staging"))
         .into_iter()
         .flatten()
         .flatten()
@@ -41,7 +37,7 @@ fn staged_days(dir: &Path) -> Vec<NaiveDate> {
     days
 }
 
-fn seed_state(dir: &Path, day: NaiveDate) {
+fn seed_state(dir: &Path, day: Date) {
     State {
         last_exported_day: Some(day),
     }
@@ -143,7 +139,7 @@ async fn already_staged_day_is_not_re_exported() {
     let tmp = tempfile::tempdir().unwrap();
     let staging = tmp.path().join("staging");
     std::fs::create_dir_all(&staging).unwrap();
-    let path = staging.join(format!("renogy_{}.parquet", day.format("%Y-%m-%d")));
+    let path = staging.join(format!("renogy_{}.parquet", day.strftime("%Y-%m-%d")));
     std::fs::write(&path, b"OLD").unwrap();
 
     let cfg = config(&vm, tmp.path(), Some(day), None);
@@ -164,7 +160,7 @@ async fn earliest_day_finds_first_data() {
     vm.add("renogy_x_value", &[], day_noon_ms(target), 1.0);
 
     let client = reqwest::Client::new();
-    let from = NaiveDate::from_ymd_opt(2015, 1, 1).unwrap();
+    let from = date(2015, 1, 1);
     let got = earliest_day(&client, &vm.base, from, days_ago(0))
         .await
         .unwrap();
@@ -175,7 +171,7 @@ async fn earliest_day_finds_first_data() {
 async fn earliest_day_none_when_empty() {
     let vm = MockVm::start().await;
     let client = reqwest::Client::new();
-    let from = NaiveDate::from_ymd_opt(2015, 1, 1).unwrap();
+    let from = date(2015, 1, 1);
     let got = earliest_day(&client, &vm.base, from, days_ago(0))
         .await
         .unwrap();

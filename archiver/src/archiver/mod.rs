@@ -5,14 +5,18 @@ pub mod vm_export;
 use std::path::Path;
 use std::path::PathBuf;
 
-use chrono::Duration;
-use chrono::NaiveDate;
-use chrono::Utc;
+use jiff::Timestamp;
+use jiff::ToSpan;
+use jiff::civil::Date;
+use jiff::tz::TimeZone;
 use thiserror::Error;
 
 /// Lower bound for first-run earliest-day auto-detection. Renogy hardware predates
 /// this by nowhere near, so it bounds the binary search cheaply.
-const SEARCH_FROM: (i32, u32, u32) = (2015, 1, 1);
+const SEARCH_FROM: Date = jiff::civil::date(2015, 1, 1);
+
+/// Filename date format for staged/archived Parquet files.
+const DAY_FORMAT: &str = "%Y-%m-%d";
 
 #[derive(Debug, Error)]
 pub enum ArchiverError {
@@ -32,18 +36,18 @@ pub struct ExportConfig {
     pub vm_addr: String,
     pub staging_dir: PathBuf,
     pub state_file: PathBuf,
-    pub start_date: Option<NaiveDate>,
+    pub start_date: Option<Date>,
     pub max_days: Option<usize>,
 }
 
-fn file_name(day: NaiveDate) -> String {
-    format!("renogy_{}.parquet", day.format("%Y-%m-%d"))
+fn file_name(day: Date) -> String {
+    format!("renogy_{}.parquet", day.strftime(DAY_FORMAT))
 }
 
 /// Parse a staging/archive filename back to its day, or `None` if it doesn't match.
-pub fn parse_day_from_file(name: &str) -> Option<NaiveDate> {
+pub fn parse_day_from_file(name: &str) -> Option<Date> {
     let stem = name.strip_prefix("renogy_")?.strip_suffix(".parquet")?;
-    NaiveDate::parse_from_str(stem, "%Y-%m-%d").ok()
+    Date::strptime(DAY_FORMAT, stem).ok()
 }
 
 /// fsync a directory so a rename into it is durable across power loss (Unix).
@@ -61,8 +65,8 @@ pub async fn run_export(cfg: &ExportConfig) -> Result<(), ArchiverError> {
         .timeout(std::time::Duration::from_secs(30))
         .connect_timeout(std::time::Duration::from_secs(10))
         .build()?;
-    let today = Utc::now().date_naive();
-    let last_full = today - Duration::days(1);
+    let today = TimeZone::UTC.to_datetime(Timestamp::now()).date();
+    let last_full = today - 1.day();
 
     let mut state = state::State::load(&cfg.state_file)?;
 
@@ -79,13 +83,11 @@ pub async fn run_export(cfg: &ExportConfig) -> Result<(), ArchiverError> {
     }
 
     let mut day = match state.last_exported_day {
-        Some(d) => d + Duration::days(1),
+        Some(d) => d + 1.day(),
         None => match cfg.start_date {
             Some(sd) => sd,
             None => {
-                let from = NaiveDate::from_ymd_opt(SEARCH_FROM.0, SEARCH_FROM.1, SEARCH_FROM.2)
-                    .expect("valid search-from date");
-                match vm_export::earliest_day(&client, &cfg.vm_addr, from, today).await? {
+                match vm_export::earliest_day(&client, &cfg.vm_addr, SEARCH_FROM, today).await? {
                     Some(d) => {
                         tracing::info!("First run: earliest data in VM is {}", d);
                         d
@@ -130,7 +132,7 @@ pub async fn run_export(cfg: &ExportConfig) -> Result<(), ArchiverError> {
 
         state.last_exported_day = Some(day);
         state.save(&cfg.state_file)?;
-        day += Duration::days(1);
+        day += 1.day();
     }
 
     Ok(())
@@ -145,7 +147,7 @@ pub fn run_status(staging_dir: &Path, state_file: &Path) -> Result<(), ArchiverE
         None => println!("last_exported_day: (none - nothing exported yet)"),
     }
 
-    let mut staged: Vec<NaiveDate> = Vec::new();
+    let mut staged: Vec<Date> = Vec::new();
     if let Ok(entries) = std::fs::read_dir(staging_dir) {
         for entry in entries.flatten() {
             if let Some(d) = parse_day_from_file(&entry.file_name().to_string_lossy()) {

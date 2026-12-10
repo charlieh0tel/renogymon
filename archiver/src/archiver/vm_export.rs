@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 
-use chrono::Duration;
-use chrono::NaiveDate;
-use chrono::TimeZone;
-use chrono::Utc;
+use jiff::ToSpan;
+use jiff::civil::Date;
+use jiff::civil::Time;
+use jiff::tz::TimeZone;
 
 use crate::archiver::ArchiverError;
 
@@ -44,17 +44,22 @@ fn labels_json(metric: &HashMap<String, String>) -> String {
 }
 
 /// `[start, end)` of a UTC calendar day in epoch milliseconds.
-pub fn day_bounds_ms(day: NaiveDate) -> (i64, i64) {
-    let start = Utc.from_utc_datetime(&day.and_hms_opt(0, 0, 0).expect("valid midnight"));
-    let end = start + Duration::days(1);
-    (start.timestamp_millis(), end.timestamp_millis())
+pub fn day_bounds_ms(day: Date) -> (i64, i64) {
+    (utc_midnight_ms(day), utc_midnight_ms(day + 1.day()))
+}
+
+fn utc_midnight_ms(day: Date) -> i64 {
+    TimeZone::UTC
+        .to_timestamp(day.to_datetime(Time::midnight()))
+        .expect("UTC midnight is representable")
+        .as_millisecond()
 }
 
 /// Export every renogy sample for `day` (UTC, midnight-to-midnight), sorted by time.
 pub async fn export_day(
     client: &reqwest::Client,
     vm_addr: &str,
-    day: NaiveDate,
+    day: Date,
 ) -> Result<Vec<Row>, ArchiverError> {
     let (start_ms, end_ms) = day_bounds_ms(day);
     let url = format!("{}/api/v1/export", vm_addr.trim_end_matches('/'));
@@ -109,7 +114,7 @@ fn parse_export_body(body: &str, start_ms: i64, end_ms: i64) -> Result<Vec<Row>,
 pub(crate) async fn series_exists_through(
     client: &reqwest::Client,
     vm_addr: &str,
-    day: NaiveDate,
+    day: Date,
 ) -> Result<bool, ArchiverError> {
     let (_, end_ms) = day_bounds_ms(day);
     let url = format!("{}/api/v1/series", vm_addr.trim_end_matches('/'));
@@ -137,20 +142,20 @@ pub(crate) async fn series_exists_through(
 pub async fn earliest_day(
     client: &reqwest::Client,
     vm_addr: &str,
-    search_from: NaiveDate,
-    today: NaiveDate,
-) -> Result<Option<NaiveDate>, ArchiverError> {
+    search_from: Date,
+    today: Date,
+) -> Result<Option<Date>, ArchiverError> {
     if !series_exists_through(client, vm_addr, today).await? {
         return Ok(None);
     }
     let mut lo = search_from;
     let mut hi = today;
     while lo < hi {
-        let mid = lo + Duration::days((hi - lo).num_days() / 2);
+        let mid = lo + ((hi - lo).get_days() / 2).days();
         if series_exists_through(client, vm_addr, mid).await? {
             hi = mid;
         } else {
-            lo = mid + Duration::days(1);
+            lo = mid + 1.day();
         }
     }
     Ok(Some(lo))
@@ -160,10 +165,10 @@ pub async fn earliest_day(
 mod tests {
     use super::day_bounds_ms;
     use super::parse_export_body;
-    use chrono::NaiveDate;
+    use jiff::civil::Date;
 
-    fn day(y: i32, m: u32, d: u32) -> NaiveDate {
-        NaiveDate::from_ymd_opt(y, m, d).unwrap()
+    fn day(y: i16, m: i8, d: i8) -> Date {
+        Date::new(y, m, d).unwrap()
     }
 
     #[test]

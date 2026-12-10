@@ -17,10 +17,10 @@ use axum::extract::State;
 use axum::http::StatusCode;
 use axum::routing::get;
 use axum::routing::post;
-use chrono::Duration;
-use chrono::NaiveDate;
-use chrono::TimeZone;
-use chrono::Utc;
+use jiff::Timestamp;
+use jiff::ToSpan;
+use jiff::civil::Date;
+use jiff::tz::TimeZone;
 
 #[derive(Clone)]
 struct Sample {
@@ -80,14 +80,17 @@ impl MockVm {
     }
 }
 
-/// Noon-UTC epoch-ms for a calendar day -- a convenient in-range timestamp.
-pub fn day_noon_ms(date: NaiveDate) -> i64 {
-    Utc.from_utc_datetime(&date.and_hms_opt(12, 0, 0).unwrap())
-        .timestamp_millis()
+/// Noon UTC on a calendar day -- a convenient in-range timestamp.
+pub fn day_noon(date: Date) -> Timestamp {
+    TimeZone::UTC.to_timestamp(date.at(12, 0, 0, 0)).unwrap()
 }
 
-pub fn days_ago(n: i64) -> NaiveDate {
-    (Utc::now() - Duration::days(n)).date_naive()
+pub fn day_noon_ms(date: Date) -> i64 {
+    day_noon(date).as_millisecond()
+}
+
+pub fn days_ago(n: i64) -> Date {
+    TimeZone::UTC.to_datetime(Timestamp::now()).date() - n.days()
 }
 
 fn parse_line(line: &str) -> Option<Sample> {
